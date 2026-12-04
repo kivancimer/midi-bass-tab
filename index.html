@@ -344,25 +344,44 @@
 
         function playPlayback() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            
-            stopAudio();
-            isPlaying = true;
-            isPaused = false;
-            startTime = audioCtx.currentTime - playbackTime;
-            
-            document.getElementById('playBtn').disabled = true;
-            document.getElementById('pauseBtn').disabled = false;
-            document.getElementById('positionMarker').style.display = 'block';
 
-            currentTrack.notes.forEach(note => {
-                if (note.time >= playbackTime) {
-                    const osc = playBassNote(note.midi, note.time, note.duration, note.velocity);
-                    if (osc) activeOscillators.push(osc);
-                }
-            });
+            const doPlay = () => {
+                stopAudio();
+                isPlaying = true;
+                isPaused = false;
+                startTime = audioCtx.currentTime - playbackTime;
 
-            animate();
+                document.getElementById('playBtn').disabled = true;
+                document.getElementById('pauseBtn').disabled = false;
+                document.getElementById('positionMarker').style.display = 'block';
+
+                currentTrack.notes.forEach(note => {
+                    if (note.time >= playbackTime) {
+                        const osc = playBassNote(note.midi, note.time, note.duration, note.velocity);
+                        if (osc) activeOscillators.push(osc);
+                    }
+                });
+
+                animate();
+            };
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => {
+                    if (audioCtx.state !== 'running') {
+                        alert('Audio is blocked. Click anywhere on the page and press Play again.');
+                        document.getElementById('playBtn').disabled = false;
+                        isPlaying = false;
+                        return;
+                    }
+                    doPlay();
+                }).catch(() => {
+                    alert('Audio is blocked. Click anywhere on the page and press Play again.');
+                    document.getElementById('playBtn').disabled = false;
+                    isPlaying = false;
+                });
+            } else {
+                doPlay();
+            }
         }
 
         function pausePlayback() {
